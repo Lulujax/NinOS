@@ -11,6 +11,8 @@ namespace NinOS.UI.Common
     public static class NotePdfGenerator
     {
         private static readonly string LightBorder = "#000000";
+        public const float CONDITIONS_FONT_SIZE = 13.5f;
+        private const float NAME_LINE_HEIGHT_FACTOR = 1.3f;
 
         /// <summary>
         /// Deja el texto en ASCII sin acentos ni simbolos raros. La fuente incrustada en el
@@ -343,7 +345,9 @@ namespace NinOS.UI.Common
                         string bg = alternate ? accent : Colors.White;
                         table.Cell().Background(bg).PaddingVertical(tablePaddingV).PaddingHorizontal(0.5f).AlignCenter().Text(d.quantity.ToString()).FontSize(tableFontSize);
                         table.Cell().Background(bg).PaddingVertical(tablePaddingV).PaddingHorizontal(0.5f).Text(ascii(d.code)).FontSize(tableFontSize);
-                        table.Cell().Background(bg).PaddingVertical(tablePaddingV).PaddingHorizontal(0.5f).Text(ascii(d.name)).FontSize(tableFontSize);
+                        table.Cell().Background(bg).PaddingVertical(tablePaddingV).PaddingHorizontal(0.5f)
+                            .Height(tableFontSize * NAME_LINE_HEIGHT_FACTOR).ScaleToFit().AlignMiddle()
+                            .Text(ascii(d.name)).FontSize(tableFontSize);
                         table.Cell().Background(bg).PaddingVertical(tablePaddingV).PaddingHorizontal(0.5f).AlignCenter().Text(d.unit_price_usd.ToString("N2")).FontSize(tableFontSize);
                         if (is_promo_table)
                             table.Cell().Background(bg).PaddingVertical(tablePaddingV).PaddingHorizontal(0.5f).AlignCenter().Text(d.discount_usd.ToString("N2")).FontSize(tableFontSize);
@@ -357,13 +361,14 @@ namespace NinOS.UI.Common
                 {
                     if (!string.IsNullOrWhiteSpace(note.conditions_text))
                     {
-                        row.AutoItem().Border(0.5f).BorderColor(LightBorder).Padding(1.5f).Column(cond =>
-                        {
-                            cond.Item().Text(ascii(note.conditions_text)).FontSize(10f).Bold().Italic();
-                        });
+                        row.RelativeItem().PaddingRight(3f).Border(0.5f).BorderColor(LightBorder)
+                            .PaddingHorizontal(4f).PaddingVertical(1.5f).AlignMiddle()
+                            .Text(ascii(note.conditions_text)).FontSize(CONDITIONS_FONT_SIZE).Bold().Italic();
                     }
-
-                    row.RelativeItem();
+                    else
+                    {
+                        row.RelativeItem();
+                    }
 
                     row.ConstantItem(125).Border(0.5f).BorderColor(LightBorder).Padding(1.5f).Column(tg =>
                     {

@@ -58,7 +58,7 @@ namespace NinOS.UI.Common
         private static readonly double DESIGN_DPI = 144;
 
         /// <summary>Tamano logico minimo comodo. Si la pantalla no da para mas, se reduce la escala.</summary>
-        private const double MIN_LOGICAL_WIDTH = 1150;
+        public const double MIN_LOGICAL_WIDTH = 1280;
         private const double MIN_LOGICAL_HEIGHT = 620;
 
         private const double MIN_FACTOR = 0.6;
@@ -123,7 +123,7 @@ namespace NinOS.UI.Common
         ///
         /// Con el tope, Windows al 200% da 2.0x y al 300% da 3.0x, que es lo pedido.
         /// </summary>
-        private static double compute_factor(double dpi, int work_width_px, int work_height_px)
+        public static double compute_factor(double dpi, int work_width_px, int work_height_px)
         {
             if (DESIGN_DPI <= 0) return 1.0;
             if (dpi <= 0) dpi = 96;
