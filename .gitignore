@@ -18,3 +18,5 @@ admin_security.json
 # Archivo privado con la conexion del cliente que usa el instalador.
 /installer/private/
 *.bak
+# Excels reales de la clienta para cargar datos.
+/DATA EXCEL/
