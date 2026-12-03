@@ -2170,12 +2170,19 @@ namespace NinOS.UI.Common.ViewModels
                         throw new InvalidOperationException("El item seleccionado no tiene producto ni promocion asociada.");
                     }
                     
+                    decimal precio_a_guardar = precio_renglon_a_guardar.calcular(
+                        row.is_promo_mode, row.quantity, row.unit_price_usd, row.promo_price_usd, row.subtotal_usd);
+                    if (precio_a_guardar != row.unit_price_usd)
+                    {
+                        AppLog.Info($"Renglon con precio especial: se guarda {precio_a_guardar} en vez del precio de lista {row.unit_price_usd}.");
+                    }
+
                     var nd = new note_detail(
                         0,
                         id_product,
                         id_promotion,
                         row.quantity,
-                        row.unit_price_usd,
+                        precio_a_guardar,
                         row.subtotal_usd
                     );
                     nd.id_price_list = row.selected_price_list_id;
