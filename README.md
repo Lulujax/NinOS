@@ -168,7 +168,6 @@ Las pestañas del `MainWindow` están en este orden: **Notas de Entrega · Vende
 | **Nota de Entrega** | `NotePdfGenerator.cs` | Comprobante editorial con desglose fiscal, ítems, totales y coordenadas de pago. |
 | **Reporte de Mes** | `MonthlyReportPdfGenerator.cs` | Compartido por **Ventas** y **CxC**. Agrupa por vendedor o por zona, con desglose por grupo. |
 | **Relación Semanal ProVenta** | `ProVentaPdfGenerator.cs` | Cuadro de distribución semanal, con las notas anuladas en rojo y aparte del total. |
-| **Detalle de Relación ProVenta** | `ProVentaDetailPdfGenerator.cs` | Desglose ítem por ítem de cada relación comercial. |
 | **Reporte de Pagos** | `PaymentsReportPdfGenerator.cs` | Recaudaciones del mes. Los asientos de anulación van en bloque aparte y **no** suman. |
 | **Comprobante de Comisión** | `CommissionPdfGenerator.cs` | Recibo de liquidación y desglose de comisiones acumuladas y pagadas. |
 | **Reporte de Notas de Crédito** | `CreditNotesReportPdfGenerator.cs` | Auditoría de devoluciones del período, con y sin anuladas. |

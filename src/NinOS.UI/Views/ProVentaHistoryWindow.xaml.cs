@@ -32,10 +32,7 @@ namespace NinOS.UI.Views
             var notes = await _vm.get_relation_notes_async(_row.id_relacion);
             NotesGrid.ItemsSource = notes;
 
-            // El monto y el saldo se calculan solo con lo que esta vigente: una nota anulada ya no
-            // se cobra y su asiento en rojo es un registro, no un pago. Sumarlo correria el saldo.
-            var vigente = notes.Where(n => !n.esta_anulada).ToList();
-            decimal amount = vigente.Count > 0 ? vigente.Sum(n => n.amount) : _row.amount;
+            decimal amount = _row.amount;
 
             var payments = (await _vm.get_relation_payments_async(_row.id_relacion))
                 .OrderBy(p => p.payment_date)

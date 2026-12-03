@@ -184,12 +184,8 @@ namespace NinOS.Infrastructure.Services.Implementations
 
                 sellers.TryGetValue(n.id_seller, out var seller);
 
-                // En el reporte semanal las notas van sin descuento como tal (total_amount_usd)
-
-                decimal amount = n.total_amount_usd;
-                decimal monto_original = montos_originales.TryGetValue(n.id_delivery_note, out decimal mo)
-                    ? mo
-                    : n.total_amount_usd;
+                decimal amount = n.adjusted_total_usd;
+                decimal monto_original = monto_original_de(n, montos_originales);
 
                 return new pro_venta_weekly_row
 
@@ -261,44 +257,42 @@ namespace NinOS.Infrastructure.Services.Implementations
 
 
 
-            return new pro_venta_weekly_dto
-
+            var dto = new pro_venta_weekly_dto
             {
-
                 id_relacion = relation?.id_relacion ?? 0,
-
                 relation_number = relation?.relation_number ?? 0,
-
                 week_start = week.start,
-
                 week_end = week.end,
-
                 city = pro_venta_calculator.Ciudad,
-
                 rows = rows,
-
-                // La fila anulada se queda en la tabla para que se vea que existio, pero los
-
-                // totales salen solo de las vigentes. Si se sumara, la semana regalaria comision
-
-                // y gastos por una nota que ya no esta.
-
-                total_monto_original = Money.round(valid_rows.Sum(r => r.monto_original)),
-                total_amount = Money.round(valid_rows.Sum(r => r.amount)),
-
-                total_commission_luis = Money.round(valid_rows.Sum(r => r.commission_luis)),
-
-                total_gastos_25 = Money.round(valid_rows.Sum(r => r.gastos_25)),
-
-                total_gastos_15 = Money.round(valid_rows.Sum(r => r.gastos_15)),
-
                 annulled_amount = Money.round(annulled_rows.Sum(r => r.amount)),
-
                 annulled_count = annulled_rows.Count
-
             };
-
+            completar_totales(dto, valid_rows, null);
+            return dto;
         }
+
+        private static void completar_totales(pro_venta_weekly_dto dto, List<pro_venta_weekly_row> vigentes, relacion? relacion_heredada)
+        {
+            decimal total_original = Money.round(vigentes.Sum(r => r.monto_original));
+            decimal total_a_cobrar = Money.round(vigentes.Sum(r => r.amount));
+
+            dto.total_monto_original = total_original;
+            dto.total_amount = total_a_cobrar;
+            dto.total_commission_luis = pro_venta_calculator.comision(total_original);
+            dto.total_gastos_25 = pro_venta_calculator.gastos_operativos(total_original);
+            dto.total_gastos_15 = pro_venta_calculator.gastos_administrativos(total_original);
+            dto.total_por_pagar = relacion_heredada != null
+                ? Money.round(Math.Max(0m, relacion_heredada.saldo))
+                : liquidacion_pro_venta.monto_por_pagar(total_a_cobrar, total_original);
+
+            AppLog.Info($"Totales Pro Venta: relacion {dto.relation_number}, notas vigentes {vigentes.Count}, heredada {relacion_heredada != null}.");
+        }
+
+        internal static decimal monto_original_de(delivery_note nota, Dictionary<int, decimal> montos_originales)
+            => montos_originales.TryGetValue(nota.id_delivery_note, out decimal monto_original)
+                ? monto_original
+                : nota.total_amount_usd;
 
 
 
@@ -385,12 +379,8 @@ namespace NinOS.Infrastructure.Services.Implementations
 
                 sellers.TryGetValue(n.id_seller, out var seller);
 
-                // En el reporte semanal las notas van sin descuento como tal (total_amount_usd)
-
-                decimal amount = n.total_amount_usd;
-                decimal monto_original = montos_originales.TryGetValue(n.id_delivery_note, out decimal mo)
-                    ? mo
-                    : n.total_amount_usd;
+                decimal amount = n.adjusted_total_usd;
+                decimal monto_original = monto_original_de(n, montos_originales);
 
                 return new pro_venta_weekly_row
 
@@ -440,53 +430,21 @@ namespace NinOS.Infrastructure.Services.Implementations
 
 
 
-            decimal total_amount = valid_rows.Count > 0
-
-                ? Money.round(valid_rows.Sum(r => r.amount))
-
-                : (relation.es_hueca ? relation.saldo : 0m);
-
-
-
-            decimal comm_luis = valid_rows.Count > 0 ? Money.round(valid_rows.Sum(r => r.commission_luis)) : 0m;
-
-            decimal g25 = valid_rows.Count > 0 ? Money.round(valid_rows.Sum(r => r.gastos_25)) : 0m;
-
-            decimal g15 = valid_rows.Count > 0 ? Money.round(valid_rows.Sum(r => r.gastos_15)) : 0m;
-
-
-
-            return new pro_venta_weekly_dto
-
+            var dto = new pro_venta_weekly_dto
             {
-
                 id_relacion = relation.id_relacion,
-
                 relation_number = relation.relation_number,
-
                 week_start = relation.week_start,
-
                 week_end = relation.week_end,
-
                 city = pro_venta_calculator.Ciudad,
-
                 rows = rows,
-
-                total_monto_original = Money.round(valid_rows.Sum(r => r.monto_original)),
-                total_amount = total_amount,
-
-                total_commission_luis = comm_luis,
-
-                total_gastos_25 = g25,
-
-                total_gastos_15 = g15,
-
                 annulled_amount = Money.round(annulled_rows.Sum(r => r.amount)),
-
                 annulled_count = annulled_rows.Count
-
             };
-
+            completar_totales(dto, valid_rows, relation.es_hueca ? relation : null);
+            if (relation.es_hueca && valid_rows.Count == 0)
+                dto.total_amount = Money.round(Math.Max(0m, relation.saldo));
+            return dto;
         }
 
 
@@ -511,7 +469,7 @@ namespace NinOS.Infrastructure.Services.Implementations
 
         /// </summary>
 
-        private static async Task<Dictionary<int, decimal>> cargar_montos_originales_async(
+        internal static async Task<Dictionary<int, decimal>> cargar_montos_originales_async(
             NinOSDbContext db_context, List<int> ids_de_nota)
         {
             if (ids_de_nota == null || ids_de_nota.Count == 0) return new Dictionary<int, decimal>();
@@ -828,6 +786,9 @@ namespace NinOS.Infrastructure.Services.Implementations
 
 
 
+            Dictionary<int, decimal> montos_originales = await cargar_montos_originales_async(
+                db_context, notes.Where(n => !is_annulled(n.status)).Select(n => n.id_delivery_note).ToList());
+
             var rows = new List<pro_venta_relation_row>();
 
             foreach (var group in notes.GroupBy(n => n.id_relacion!.Value))
@@ -840,7 +801,7 @@ namespace NinOS.Infrastructure.Services.Implementations
 
                 decimal paid_total = payment_totals.TryGetValue(group.Key, out var total) ? total : 0m;
                 var resumen = relation_amounts.calcular(
-                    pending_notes.Select(n => n.adjusted_total_usd).ToList(),
+                    pending_notes.Select(n => new nota_relacion(n.adjusted_total_usd, monto_original_de(n, montos_originales))).ToList(),
                     new[] { paid_total },
                     false,
                     0m);
@@ -867,7 +828,7 @@ namespace NinOS.Infrastructure.Services.Implementations
             {
                 decimal paid_total = payment_totals.TryGetValue(relation.id_relacion, out var total) ? total : 0m;
                 var resumen = relation_amounts.calcular(
-                    Array.Empty<decimal>(),
+                    Array.Empty<nota_relacion>(),
                     new[] { paid_total },
                     true,
                     Math.Max(0m, relation.saldo));
@@ -887,6 +848,7 @@ namespace NinOS.Infrastructure.Services.Implementations
                     balance_due_usd = resumen.saldo,
                     status = resumen.estado,
                     note_count = notes_in_relation,
+                    es_heredada = true,
                     annulled_amount = 0,
                     annulled_count = 0
                 });
@@ -1008,12 +970,37 @@ namespace NinOS.Infrastructure.Services.Implementations
                 .Select(p => p.amount_usd)
                 .ToList();
 
-            var montos_vigentes = notas
-                .Where(n => !is_annulled(n.status))
-                .Select(n => n.adjusted_total_usd)
-                .ToList();
+            var relacion_actual = await db_context.relaciones
+                .AsNoTracking()
+                .Where(r => r.id_relacion == id_relacion)
+                .Select(r => new { r.es_hueca, r.saldo })
+                .FirstOrDefaultAsync();
+            bool es_heredada = relacion_actual?.es_hueca ?? false;
+            decimal saldo_heredado = es_heredada ? Math.Max(0m, relacion_actual!.saldo) : 0m;
 
-            return relation_amounts.calcular(montos_vigentes, abonos_vigentes, false, 0m);
+            List<nota_relacion> notas_vigentes = es_heredada
+                ? new List<nota_relacion>()
+                : await cargar_notas_vigentes_async(db_context, id_relacion);
+
+            return relation_amounts.calcular(notas_vigentes, abonos_vigentes, es_heredada, saldo_heredado);
+        }
+
+        internal static async Task<List<nota_relacion>> cargar_notas_vigentes_async(NinOSDbContext db_context, int id_relacion)
+        {
+            if (id_relacion <= 0) throw new ArgumentException("El id de la relacion no es valido.", nameof(id_relacion));
+
+            var notas = await db_context.delivery_notes
+                .AsNoTracking()
+                .Where(n => n.id_relacion == id_relacion)
+                .ToListAsync();
+
+            var vigentes = notas.Where(n => !is_annulled(n.status)).ToList();
+            Dictionary<int, decimal> montos_originales = await cargar_montos_originales_async(
+                db_context, vigentes.Select(n => n.id_delivery_note).ToList());
+
+            return vigentes
+                .Select(n => new nota_relacion(n.adjusted_total_usd, monto_original_de(n, montos_originales)))
+                .ToList();
         }
 
         public async Task<List<pro_venta_relation_row>> get_relations_at_cutoff_async(DateTime fecha_corte)
@@ -1038,8 +1025,11 @@ namespace NinOS.Infrastructure.Services.Implementations
             var notas = await db_context.delivery_notes
                 .AsNoTracking()
                 .Where(n => n.note_type_id != null && mar_ids.Contains(n.note_type_id.Value) && n.id_relacion != null)
-                .Select(n => new { n.id_delivery_note, n.id_relacion, n.status, n.creation_date, n.adjusted_total_usd })
+                .Select(n => new { n.id_delivery_note, n.id_relacion, n.status, n.creation_date, n.adjusted_total_usd, n.total_amount_usd })
                 .ToListAsync();
+
+            Dictionary<int, decimal> montos_originales = await cargar_montos_originales_async(
+                db_context, notas.Where(n => !is_annulled(n.status)).Select(n => n.id_delivery_note).ToList());
 
             var abonos = await db_context.payments
                 .AsNoTracking()
@@ -1054,7 +1044,10 @@ namespace NinOS.Infrastructure.Services.Implementations
             {
                 var montos_notas = notas
                     .Where(n => n.id_relacion == relacion_actual.id_relacion && !is_annulled(n.status))
-                    .Select(n => new movimiento_con_fecha(n.creation_date, n.adjusted_total_usd))
+                    .Select(n => new nota_con_fecha(
+                        n.creation_date,
+                        n.adjusted_total_usd,
+                        montos_originales.TryGetValue(n.id_delivery_note, out decimal monto_original) ? monto_original : n.total_amount_usd))
                     .ToList();
 
                 var movimientos_abonos = abonos
@@ -1076,7 +1069,8 @@ namespace NinOS.Infrastructure.Services.Implementations
                     paid_amount_usd = resumen.abonado,
                     balance_due_usd = resumen.saldo,
                     status = resumen.estado,
-                    note_count = resumen.notas_vigentes
+                    note_count = resumen.notas_vigentes,
+                    es_heredada = relacion_actual.es_hueca
                 });
             }
 

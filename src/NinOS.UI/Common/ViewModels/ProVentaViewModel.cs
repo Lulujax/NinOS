@@ -194,7 +194,7 @@ namespace NinOS.UI.Common.ViewModels
 
         public string city => pro_venta_calculator.Ciudad;
 
-        public decimal nota_por_pagar => liquidacion_pro_venta.nota_por_pagar(total_monto_original, total_gastos_25, total_gastos_15);
+        public decimal nota_por_pagar => _report?.total_por_pagar ?? 0;
 
         public string relation_title => (_report == null || !has_rows) ? string.Empty : $"RELACION NRO {_report.relation_number}";
 
@@ -413,7 +413,8 @@ namespace NinOS.UI.Common.ViewModels
                 total_amount = _report.total_amount,
                 total_commission_luis = _report.total_commission_luis,
                 total_gastos_25 = _report.total_gastos_25,
-                total_gastos_15 = _report.total_gastos_15
+                total_gastos_15 = _report.total_gastos_15,
+                total_por_pagar = _report.total_por_pagar
             };
         }
 
@@ -747,7 +748,7 @@ namespace NinOS.UI.Common.ViewModels
             try
             {
                 var report = await _pro_venta_service.get_relation_report_async(row.id_relacion);
-                decimal nota_por_pagar = liquidacion_pro_venta.nota_por_pagar(report.total_monto_original, report.total_gastos_25, report.total_gastos_15);
+                decimal nota_por_pagar = report.total_por_pagar;
                 var payments = (await _payment_service.get_payments_by_relation_async(row.id_relacion))
                     .OrderBy(p => p.payment_date)
                     .ToList();
@@ -928,7 +929,7 @@ namespace NinOS.UI.Common.ViewModels
             try
             {
                 var report = await _pro_venta_service.get_relation_report_async(row.id_relacion);
-                decimal nota_por_pagar = liquidacion_pro_venta.nota_por_pagar(report.total_monto_original, report.total_gastos_25, report.total_gastos_15);
+                decimal nota_por_pagar = report.total_por_pagar;
                 var payments = (await _payment_service.get_payments_by_relation_async(row.id_relacion))
                     .OrderBy(p => p.payment_date)
                     .ToList();
@@ -956,7 +957,7 @@ namespace NinOS.UI.Common.ViewModels
             try
             {
                 var report = await _pro_venta_service.get_relation_report_async(row.id_relacion);
-                decimal nota_por_pagar = liquidacion_pro_venta.nota_por_pagar(report.total_monto_original, report.total_gastos_25, report.total_gastos_15);
+                decimal nota_por_pagar = report.total_por_pagar;
                 var payments = (await _payment_service.get_payments_by_relation_async(row.id_relacion))
                     .OrderBy(p => p.payment_date)
                     .ToList();
@@ -1008,7 +1009,7 @@ namespace NinOS.UI.Common.ViewModels
             try
             {
                 var report = await _pro_venta_service.get_relation_report_async(row.id_relacion);
-                decimal nota_por_pagar = liquidacion_pro_venta.nota_por_pagar(report.total_monto_original, report.total_gastos_25, report.total_gastos_15);
+                decimal nota_por_pagar = report.total_por_pagar;
                 var payments = (await _payment_service.get_payments_by_relation_async(row.id_relacion))
                     .OrderBy(p => p.payment_date)
                     .ToList();

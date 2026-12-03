@@ -196,6 +196,7 @@ namespace NinOS.UI.Common
                 rn++;
             }
             decimal total_notes = dto.rows.Where(r => !r.esta_anulada).Sum(r => r.amount);
+            decimal monto_por_pagar = relation_info?.amount ?? dto.total_por_pagar;
             wsDetail.Cell(rn, 1).SetValue("TOTAL");
             wsDetail.Cell(rn, 1).Style.Font.Bold = true;
             wsDetail.Cell(rn, 3).SetValue(dto.total_monto_original);
@@ -242,7 +243,7 @@ namespace NinOS.UI.Common
                         running += p.amount_usd;
                         total_paid += p.amount_usd;
                     }
-                    decimal remaining = total_notes - running;
+                    decimal remaining = monto_por_pagar - running;
                     if (remaining <= 0.005m) remaining = 0m;
 
                     var subCell = wsDetail.Cell(rn, 3);
@@ -265,12 +266,12 @@ namespace NinOS.UI.Common
             rn += 2;
 
             // Bloque Resumen Financiero de la Relación (idéntico a página 2 PDF)
-            decimal balance = total_notes - total_paid;
+            decimal balance = monto_por_pagar - total_paid;
             if (balance <= 0.005m) balance = 0m;
             string status = relation_info?.status ?? (balance <= 0.005m ? "Pagada" : "Pendiente");
 
-            wsDetail.Cell(rn, 1).SetValue("MONTO TOTAL DE NOTAS:");
-            wsDetail.Cell(rn, 2).SetValue(total_notes);
+            wsDetail.Cell(rn, 1).SetValue("MONTO POR PAGAR A PRO VENTA:");
+            wsDetail.Cell(rn, 2).SetValue(monto_por_pagar);
             wsDetail.Cell(rn, 2).Style.NumberFormat.Format = "#,##0.00";
             wsDetail.Cell(rn, 2).Style.Font.Bold = true;
             rn++;

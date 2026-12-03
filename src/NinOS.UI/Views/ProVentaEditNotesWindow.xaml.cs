@@ -64,7 +64,12 @@ namespace NinOS.UI.Views
                 var options = _notes.Select(n => new NoteOptionItem(n)).ToList();
                 CmbNotes.ItemsSource = options;
 
-                _monto_por_pagar_actual = _notes.Where(n => !n.esta_anulada).Sum(n => n.amount);
+                _monto_por_pagar_actual = _relation.es_heredada
+                    ? _relation.amount
+                    : relation_amounts.monto_por_pagar(_notes
+                        .Where(n => !n.esta_anulada)
+                        .Select(n => new nota_relacion(n.amount, n.monto_original))
+                        .ToList());
                 RefrescarEncabezado();
 
                 TxtTotalGross.Text = $"${_notes.Sum(n => n.monto_original):N2}";

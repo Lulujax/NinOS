@@ -55,7 +55,7 @@ namespace NinOS.UI.Common
 
             decimal total_notes = relation_info != null
                 ? relation_info.amount
-                : (vigente.Count > 0 ? vigente.Sum(n => n.amount) : dto.total_amount);
+                : dto.total_por_pagar;
 
             decimal total_paid = payments != null && payments.Count > 0
                 ? payments.Where(p => !p.es_anulacion).Sum(p => p.amount_usd)
@@ -238,7 +238,7 @@ namespace NinOS.UI.Common
 
             decimal total_notes = relation_info != null
                 ? relation_info.amount
-                : (vigente.Count > 0 ? vigente.Sum(n => n.amount) : dto.total_amount);
+                : dto.total_por_pagar;
 
             decimal total_paid = payments != null && payments.Count > 0
                 ? payments.Where(p => !p.es_anulacion).Sum(p => p.amount_usd)

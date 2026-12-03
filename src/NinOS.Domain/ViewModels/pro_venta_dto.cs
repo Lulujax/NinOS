@@ -188,6 +188,7 @@ namespace NinOS.Domain.ViewModels
         /// Notas de la relacion que siguen vigentes. Las anuladas no se cuentan.
         /// </summary>
         public int note_count { get; set; }
+        public bool es_heredada { get; set; }
 
         /// <summary>
         /// Lo que suman las notas anuladas de la relacion. Se lleva aparte del monto para poder
@@ -233,6 +234,7 @@ namespace NinOS.Domain.ViewModels
         public decimal total_commission_luis { get; set; }
         public decimal total_gastos_25 { get; set; }
         public decimal total_gastos_15 { get; set; }
+        public decimal total_por_pagar { get; set; }
 
         /// <summary>
         /// Resumen de lo que se dejo fuera de los totales, para que la leyenda de la pantalla y

@@ -76,21 +76,9 @@ namespace NinOS.Infrastructure.Services.Implementations
 
         private static async Task<(decimal amount, decimal paid)> get_relation_amount_and_paid_async(NinOSDbContext db_context, relacion relation)
         {
-            var notas_vigentes_montos = new List<decimal>();
-
-            if (!relation.es_hueca)
-            {
-                var notas_relacion = await db_context.delivery_notes
-                    .AsNoTracking()
-                    .Where(n => n.id_relacion == relation.id_relacion)
-                    .Select(n => new { n.status, n.adjusted_total_usd })
-                    .ToListAsync();
-
-                notas_vigentes_montos = notas_relacion
-                    .Where(n => !string.Equals(n.status?.Trim(), "Anulada", StringComparison.OrdinalIgnoreCase))
-                    .Select(n => n.adjusted_total_usd)
-                    .ToList();
-            }
+            List<nota_relacion> notas_vigentes_montos = relation.es_hueca
+                ? new List<nota_relacion>()
+                : await ProVentaService.cargar_notas_vigentes_async(db_context, relation.id_relacion);
 
             var abonos_relacion = await db_context.payments
                 .AsNoTracking()

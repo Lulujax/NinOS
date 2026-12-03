@@ -19,6 +19,21 @@ namespace NinOS.Domain
             return Money.round(total_monto_original - gastos_operativos - gastos_administrativos);
         }
 
+        public static decimal monto_por_pagar(decimal total_a_cobrar, decimal total_monto_original)
+        {
+            validar_no_negativo(total_a_cobrar, nameof(total_a_cobrar));
+            validar_no_negativo(total_monto_original, nameof(total_monto_original));
+
+            decimal gastos_operativos = pro_venta_calculator.gastos_operativos(total_monto_original);
+            decimal gastos_administrativos = pro_venta_calculator.gastos_administrativos(total_monto_original);
+            decimal resultado = Money.round(total_a_cobrar - gastos_operativos - gastos_administrativos);
+            decimal monto = resultado < 0m ? 0m : resultado;
+
+            if (monto < 0m || monto > Money.round(total_a_cobrar))
+                throw new InvalidOperationException("El monto por pagar a Pro Venta quedó fuera de rango.");
+            return monto;
+        }
+
         public static decimal diferencial(decimal total_cobrado, decimal nota_por_pagar)
             => Money.round(total_cobrado - nota_por_pagar);
 
